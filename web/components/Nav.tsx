@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { clearSession, getToken, getUser } from "@/lib/auth";
+import { clearSession, getToken, getUser, roleAtLeast } from "@/lib/auth";
 import { useI18n, roleLabel } from "@/lib/i18n";
 import Icon from "./Icon";
 import type { User } from "@/lib/types";
@@ -187,6 +187,12 @@ function AccountMenu({ user }: { user: User | null }) {
           <Link role="menuitem" className="menu-item" href="/users" onClick={() => setOpen(false)}>
             {t("nav.users")}
           </Link>
+          {/* Platform settings (Prometheus URL, …) are admin-only. */}
+          {roleAtLeast(user.role, "admin") && (
+            <Link role="menuitem" className="menu-item" href="/settings" onClick={() => setOpen(false)}>
+              {t("nav.settings")}
+            </Link>
+          )}
 
           <div className="menu-sep" />
           <div className="menu-row">

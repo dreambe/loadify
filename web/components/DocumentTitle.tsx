@@ -16,6 +16,7 @@ const TITLE_KEYS: Record<string, string> = {
   schedules: "nav.schedules",
   environments: "nav.environments",
   users: "nav.users",
+  settings: "nav.settings",
 };
 
 // DocumentTitle keeps document.title in sync with the current route and locale.

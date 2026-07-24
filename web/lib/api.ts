@@ -1,7 +1,7 @@
 "use client";
 
 import { clearSession, getToken } from "./auth";
-import type { AuditEntry, Capacity, DrillSample, Environment, Run, Schedule, SeriesPoint, TargetMetrics, TestDefinition, TrendPoint, User, WorkerInfo } from "./types";
+import type { AppSettings, AuditEntry, Capacity, DrillSample, Environment, Run, Schedule, SeriesPoint, TargetMetrics, TestDefinition, TrendPoint, User, WorkerInfo } from "./types";
 
 // Default to SAME-ORIGIN (relative /api): the app is meant to run behind a
 // reverse proxy that serves the web UI and routes /api to apisrv, so it works on
@@ -198,6 +198,16 @@ export const api = {
     req<{ enabled: boolean; label: string; labels: string[]; values: string[] }>(
       `/api/v1/prometheus/services?label=${encodeURIComponent(label)}`
     ),
+  // Platform settings (admin): the operator's Prometheus URL for target-service
+  // monitoring, editable in the UI so no redeploy is needed.
+  getSettings: () => req<AppSettings>("/api/v1/settings"),
+  updateSettings: (body: { prometheus_url: string }) =>
+    req<AppSettings>("/api/v1/settings", { method: "PUT", body: JSON.stringify(body) }),
+  testPrometheus: (url: string) =>
+    req<{ ok: boolean; error?: string }>("/api/v1/settings/prometheus/test", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
   runSamples: (
     id: string,
     filter: { status_class?: string; error_kind?: string; group?: string; limit?: number; from_ms?: number; to_ms?: number } = {}

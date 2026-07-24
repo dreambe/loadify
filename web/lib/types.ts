@@ -235,6 +235,14 @@ export interface TargetMetrics {
   panels: TargetMetricPanel[];
 }
 
+// AppSettings holds platform-level configuration an admin edits in the UI.
+// prometheus_source says where prometheus_url currently comes from: "db" (set
+// in the UI), "env" (the LOADIFY_PROMETHEUS_URL default), or "none" (unset).
+export interface AppSettings {
+  prometheus_url: string;
+  prometheus_source: "db" | "env" | "none";
+}
+
 export interface SeriesPoint {
   ts: string;
   rps: number;
