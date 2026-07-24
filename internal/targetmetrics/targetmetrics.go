@@ -49,6 +49,26 @@ func New(base string) *Client {
 	return &Client{base: strings.TrimRight(base, "/"), http: &http.Client{Timeout: 8 * time.Second}}
 }
 
+// Ping checks the base URL is reachable and looks like a Prometheus, so the
+// settings form's "test connection" button can give the admin immediate
+// feedback. It hits the buildinfo endpoint (cheap, always present on a real
+// Prometheus) and accepts any 2xx.
+func (c *Client) Ping(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/v1/status/buildinfo", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return fmt.Errorf("prometheus returned HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
 // queryDef is one series to fetch. `sum by (instance)` collapses multi-device /
 // multi-cpu results to a single line for the target instance.
 type queryDef struct{ panel, unit, label, promql string }

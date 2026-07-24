@@ -39,10 +39,17 @@ type Server struct {
 	jwtTTL      time.Duration
 	frontendURL string
 	webhookURL  string
-	// prom queries the operator's Prometheus for the target service's own
-	// metrics (CPU/mem/disk/net) on the run page; nil when LOADIFY_PROMETHEUS_URL
-	// is unset (the feature is then off and the run page hides the section).
-	prom *targetmetrics.Client
+	// prom queries the operator's Prometheus for the target service's own metrics
+	// (CPU/mem/disk/net) on the run page. It's built lazily from the effective
+	// URL — the admin-editable "system settings" value, falling back to the
+	// LOADIFY_PROMETHEUS_URL env default — and rebuilt when that URL changes, so
+	// an admin can point loadify at a different Prometheus with no redeploy.
+	// nil (via promClient) when no URL is configured: the feature is then off and
+	// the run page hides the section. Guarded by promMu.
+	promMu         sync.Mutex
+	prom           *targetmetrics.Client
+	promURL        string // URL the cached client was built for
+	defaultPromURL string // env default (LOADIFY_PROMETHEUS_URL), used when unset in the store
 	// revCache memoizes per-user revocation state (disabled / creds-changed) so
 	// token validation doesn't hit the database on every request.
 	revCache sync.Map
@@ -87,9 +94,7 @@ func New(c Config) *Server {
 		webhookURL:  c.WebhookURL,
 		loginRL:     newRateLimiter(loginMaxAttempts, loginWindow),
 	}
-	if strings.TrimSpace(c.PrometheusURL) != "" {
-		s.prom = targetmetrics.New(c.PrometheusURL)
-	}
+	s.defaultPromURL = strings.TrimSpace(c.PrometheusURL)
 	// Honor account disable / credential changes for already-issued tokens.
 	s.authmw.Validate = s.validateClaims
 	// Resolve persistent opaque API tokens (CLI / AI agent) to their owner.
@@ -183,6 +188,12 @@ func (s *Server) routes() {
 		r.With(operator).Put("/schedules/{id}", s.handleUpdateSchedule)
 		r.With(operator).Delete("/schedules/{id}", s.handleDeleteSchedule)
 		r.With(operator).Post("/schedules/{id}/enabled", s.handleSetScheduleEnabled)
+
+		// Platform settings are admin-only. The Prometheus URL for target-service
+		// monitoring lives here so it can be changed in the UI (no redeploy).
+		r.With(admin).Get("/settings", s.handleGetSettings)
+		r.With(admin).Put("/settings", s.handleUpdateSettings)
+		r.With(admin).Post("/settings/prometheus/test", s.handleTestPrometheus)
 
 		// User management is admin-only.
 		r.With(admin).Get("/audit", s.handleListAudit)

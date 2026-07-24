@@ -53,6 +53,9 @@ type metaStore interface {
 	UpdateEnvironment(ctx context.Context, id, name string, vars map[string]string) error
 	DeleteEnvironment(ctx context.Context, id string) error
 
+	GetSetting(ctx context.Context, key string) (value string, ok bool, err error)
+	SetSetting(ctx context.Context, key, value, updatedBy string) error
+
 	WriteAudit(ctx context.Context, e postgres.AuditEntry) error
 	ListAudit(ctx context.Context, limit int) ([]postgres.AuditEntry, error)
 

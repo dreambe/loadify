@@ -35,6 +35,22 @@ type fakeMeta struct {
 	runOverride      *postgres.Run     // overrides the run returned by GetRun
 	dispatch         map[string][]byte // stored StartRun payloads by run id
 	runStatus        map[string]string // captured SetRunStatus / SetRunRunning
+	settings         map[string]string // app_settings key -> value
+}
+
+func (f *fakeMeta) GetSetting(_ context.Context, key string) (string, bool, error) {
+	if f.settings == nil {
+		return "", false, nil
+	}
+	v, ok := f.settings[key]
+	return v, ok, nil
+}
+func (f *fakeMeta) SetSetting(_ context.Context, key, value, _ string) error {
+	if f.settings == nil {
+		f.settings = map[string]string{}
+	}
+	f.settings[key] = value
+	return nil
 }
 
 func newFakeMeta() *fakeMeta {

@@ -929,7 +929,8 @@ func (s *Server) handleTargetMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.Unmarshal(run.Snapshot, &snap)
 	p, perr := plan.Parse(snap.Plan)
-	if s.prom == nil || perr != nil || !p.TargetMonitorEnabled() {
+	prom := s.promClient(ctx)
+	if prom == nil || perr != nil || !p.TargetMonitorEnabled() {
 		writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "panels": []any{}})
 		return
 	}
@@ -945,7 +946,7 @@ func (s *Server) handleTargetMetrics(w http.ResponseWriter, r *http.Request) {
 		end = *run.EndedAt
 	}
 	sel := p.TargetMonitor.EffectiveSelector()
-	panels, err := s.prom.Collect(ctx, sel, start, end)
+	panels, err := prom.Collect(ctx, sel, start, end)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "prometheus query failed: "+err.Error())
 		return
@@ -966,7 +967,8 @@ func (s *Server) handleTargetMetrics(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handlePromServices(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := withTimeout(r.Context())
 	defer cancel()
-	if s.prom == nil {
+	prom := s.promClient(ctx)
+	if prom == nil {
 		writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "labels": []string{}, "values": []string{}})
 		return
 	}
@@ -974,8 +976,8 @@ func (s *Server) handlePromServices(w http.ResponseWriter, r *http.Request) {
 	if label == "" {
 		label = "job"
 	}
-	labels, _ := s.prom.LabelNames(ctx)
-	values, err := s.prom.LabelValues(ctx, label)
+	labels, _ := prom.LabelNames(ctx)
+	values, err := prom.LabelValues(ctx, label)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "prometheus query failed: "+err.Error())
 		return

@@ -526,6 +526,39 @@ paths:
       parameters:
         - { name: label, in: query, schema: { type: string, default: job } }
       responses: { "200": { description: "{ enabled, label, labels[], values[] }" } }
+  /api/v1/settings:
+    get:
+      tags: [admin]
+      summary: Read platform settings (admin)
+      description: >
+        Returns the operator's Prometheus URL used for target-service monitoring
+        and its source ("db" = set in the UI, "env" = LOADIFY_PROMETHEUS_URL
+        default, "none" = unset).
+      responses: { "200": { description: "{ prometheus_url, prometheus_source }" } }
+    put:
+      tags: [admin]
+      summary: Update platform settings (admin)
+      description: >
+        Persists the Prometheus URL for target-service monitoring; takes effect
+        immediately (no redeploy). An empty value turns the feature off.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { prometheus_url: { type: string } }
+      responses: { "200": { description: "{ prometheus_url, prometheus_source }" } }
+  /api/v1/settings/prometheus/test:
+    post:
+      tags: [admin]
+      summary: Probe a candidate Prometheus URL without saving it (admin)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { url: { type: string } }
+      responses: { "200": { description: "{ ok, error? }" } }
   /api/v1/runs/{id}/live:
     get:
       tags: [runs]
